@@ -1,14 +1,15 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Cam0 1.0
 
 ApplicationWindow {
     id: window
 
-    width: 1240
+    width: 1280
     height: 820
-    minimumWidth: 900
-    minimumHeight: 620
+    minimumWidth: 960
+    minimumHeight: 640
     visible: true
     title: "cam0"
     color: "#111315"
@@ -22,6 +23,13 @@ ApplicationWindow {
     palette.buttonText: "#e6e8e9"
     palette.highlight: "#d69b45"
     palette.highlightedText: "#111315"
+
+    Connections {
+        target: captureSession
+        function onFrameReady(frame) {
+            preview.setFrame(frame)
+        }
+    }
 
     header: Rectangle {
         height: 54
@@ -49,9 +57,15 @@ ApplicationWindow {
                 font.letterSpacing: 1.4
             }
             Item { Layout.fillWidth: true }
+            Rectangle {
+                width: 8
+                height: 8
+                radius: 4
+                color: captureSession.running ? "#75b987" : "#697177"
+            }
             Label {
-                text: "V4L2 CAPABILITY DISCOVERY"
-                color: "#b88a4a"
+                text: captureSession.running ? "LIVE PREVIEW" : "V4L2 CAPTURE ENGINE"
+                color: captureSession.running ? "#8fc69c" : "#b88a4a"
                 font.pixelSize: 10
                 font.letterSpacing: 1
             }
@@ -64,7 +78,7 @@ ApplicationWindow {
         spacing: 14
 
         Rectangle {
-            Layout.preferredWidth: 370
+            Layout.preferredWidth: 340
             Layout.fillHeight: true
             color: "#191c1f"
             radius: 5
@@ -73,12 +87,12 @@ ApplicationWindow {
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 14
-                spacing: 12
+                spacing: 11
 
                 RowLayout {
                     Layout.fillWidth: true
                     Label {
-                        text: "DEVICES"
+                        text: "CAMERAS"
                         color: "#aeb5ba"
                         font.pixelSize: 11
                         font.weight: Font.DemiBold
@@ -86,39 +100,129 @@ ApplicationWindow {
                     }
                     Item { Layout.fillWidth: true }
                     Label {
-                        text: cameraModel.deviceCount
+                        text: cameraSourceModel.cameraCount
                         color: "#d69b45"
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
                     }
                 }
 
-                Button {
-                    text: "Refresh devices and capabilities"
+                ComboBox {
+                    id: deviceSelector
                     Layout.fillWidth: true
-                    onClicked: cameraModel.refresh()
+                    model: cameraSourceModel
+                    textRole: "name"
+                    valueRole: "path"
+                    enabled: !captureSession.running
+                    currentIndex: cameraSourceModel.cameraCount > 0 ? 0 : -1
+                    delegate: ItemDelegate {
+                        required property int index
+                        required property string path
+                        required property string name
+                        width: deviceSelector.width
+                        text: name + "  ·  " + path
+                        highlighted: deviceSelector.highlightedIndex === index
+                    }
+                    contentItem: Label {
+                        leftPadding: 10
+                        rightPadding: 28
+                        text: deviceSelector.currentIndex >= 0
+                              ? deviceSelector.displayText
+                              : "No camera selected"
+                        color: "#e6e8e9"
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                        font.pixelSize: 11
+                    }
                     background: Rectangle {
-                        color: parent.down ? "#343a3f" : "#292f34"
+                        color: "#22272b"
                         radius: 4
                         border.color: "#3a4248"
                     }
-                    contentItem: Label {
-                        text: parent.text
-                        color: "#e6e8e9"
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        font.pixelSize: 12
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Button {
+                        Layout.fillWidth: true
+                        text: captureSession.running ? "Stop preview" : "Start preview"
+                        enabled: captureSession.running || deviceSelector.currentIndex >= 0
+                        onClicked: {
+                            if (captureSession.running) {
+                                captureSession.stop()
+                            } else {
+                                captureSession.start(deviceSelector.currentValue)
+                            }
+                        }
+                        background: Rectangle {
+                            color: parent.down ? "#9b7138" : (captureSession.running ? "#5c3734" : "#8e6837")
+                            radius: 4
+                        }
+                        contentItem: Label {
+                            text: parent.text
+                            color: "#fff8ed"
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                        }
+                    }
+                    Button {
+                        text: "↻"
+                        width: 42
+                        enabled: !captureSession.running
+                        onClicked: cameraModel.refresh()
+                        background: Rectangle {
+                            color: parent.down ? "#343a3f" : "#292f34"
+                            radius: 4
+                            border.color: "#3a4248"
+                        }
+                        contentItem: Label {
+                            text: parent.text
+                            color: "#e6e8e9"
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            font.pixelSize: 17
+                        }
                     }
                 }
 
                 Rectangle { Layout.fillWidth: true; height: 1; color: "#30363a" }
+
+                Label {
+                    Layout.fillWidth: true
+                    text: "SESSION STATUS"
+                    color: "#b88a4a"
+                    font.pixelSize: 9
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 0.7
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: captureSession.status
+                    color: "#aeb5ba"
+                    font.pixelSize: 10
+                    wrapMode: Text.WrapAnywhere
+                }
+
+                Rectangle { Layout.fillWidth: true; height: 1; color: "#30363a" }
+
+                Label {
+                    Layout.fillWidth: true
+                    text: "DEVICE INVENTORY"
+                    color: "#aeb5ba"
+                    font.pixelSize: 10
+                    font.weight: Font.DemiBold
+                    font.letterSpacing: 0.7
+                }
 
                 ListView {
                     id: deviceList
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    spacing: 8
+                    spacing: 7
                     model: cameraModel
 
                     delegate: Rectangle {
@@ -133,7 +237,7 @@ ApplicationWindow {
                         required property string formatsSummary
 
                         width: ListView.view.width
-                        height: details.implicitHeight + 22
+                        height: details.implicitHeight + 18
                         radius: 4
                         color: "#22272b"
                         border.color: supportsVideoCapture ? "#46534b" : "#343b40"
@@ -141,94 +245,55 @@ ApplicationWindow {
                         ColumnLayout {
                             id: details
                             anchors.fill: parent
-                            anchors.margins: 10
-                            spacing: 6
+                            anchors.margins: 9
+                            spacing: 4
 
                             Label {
                                 Layout.fillWidth: true
                                 text: name.length > 0 ? name : "Unnamed V4L2 device"
                                 color: "#e6e8e9"
-                                font.pixelSize: 13
+                                font.pixelSize: 11
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
                             Label {
                                 text: path
                                 color: "#d69b45"
-                                font.pixelSize: 11
+                                font.pixelSize: 10
                             }
                             Label {
                                 Layout.fillWidth: true
-                                text: driver + "  ·  " + busInfo
+                                text: driver + " · " + busInfo
                                 color: "#929ba1"
-                                font.pixelSize: 10
+                                font.pixelSize: 9
                                 wrapMode: Text.WrapAnywhere
                             }
                             Label {
                                 Layout.fillWidth: true
-                                text: capabilities.length > 0 ? capabilities : "No capture capabilities"
+                                text: capabilities
                                 color: supportsVideoCapture ? "#aab5ac" : "#c17d70"
-                                font.pixelSize: 10
+                                font.pixelSize: 9
                                 wrapMode: Text.WordWrap
                             }
                             Label {
-                                text: "V4L2 API " + version
-                                color: "#727c82"
+                                Layout.fillWidth: true
+                                text: supportsVideoCapture ? formatsSummary : "Metadata/output node — not a preview source"
+                                color: "#8f999f"
                                 font.pixelSize: 9
-                            }
-                            Rectangle {
-                                Layout.fillWidth: true
-                                height: 1
-                                color: "#343a3f"
-                            }
-                            Label {
-                                Layout.fillWidth: true
-                                text: "FORMATS / RESOLUTIONS / FRAME RATES"
-                                color: "#b88a4a"
-                                font.pixelSize: 9
-                                font.weight: Font.DemiBold
-                                font.letterSpacing: 0.6
-                                visible: supportsVideoCapture
-                            }
-                            Label {
-                                Layout.fillWidth: true
-                                text: formatsSummary
-                                color: "#aeb5ba"
-                                font.pixelSize: 10
                                 wrapMode: Text.WrapAnywhere
-                                visible: supportsVideoCapture
-                            }
-                            Label {
-                                Layout.fillWidth: true
-                                text: "Metadata/output node — not a video preview source"
-                                color: "#c17d70"
-                                font.pixelSize: 10
-                                wrapMode: Text.WordWrap
-                                visible: !supportsVideoCapture
+                                maximumLineCount: 5
+                                elide: Text.ElideRight
                             }
                         }
                     }
-
                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-
-                    Label {
-                        anchors.centerIn: parent
-                        width: parent.width - 24
-                        visible: deviceList.count === 0
-                        text: "No V4L2 devices found.\nConnect a camera and refresh."
-                        color: "#858d93"
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        font.pixelSize: 12
-                    }
                 }
 
-                Rectangle { Layout.fillWidth: true; height: 1; color: "#30363a" }
                 Label {
                     Layout.fillWidth: true
                     text: cameraModel.status
-                    color: "#858d93"
-                    font.pixelSize: 10
+                    color: "#737d83"
+                    font.pixelSize: 9
                     wrapMode: Text.WordWrap
                 }
             }
@@ -242,48 +307,73 @@ ApplicationWindow {
             border.color: "#2b3034"
 
             ColumnLayout {
-                anchors.centerIn: parent
-                width: Math.min(parent.width - 48, 520)
-                spacing: 12
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 10
 
-                Rectangle {
-                    Layout.alignment: Qt.AlignHCenter
-                    width: 54
-                    height: 54
-                    radius: 8
-                    color: "#252a2e"
-                    border.color: "#3a4248"
+                RowLayout {
+                    Layout.fillWidth: true
                     Label {
-                        anchors.centerIn: parent
-                        text: "cam0"
-                        color: "#d69b45"
-                        font.pixelSize: 15
+                        text: "LIVE VIEW"
+                        color: "#aeb5ba"
+                        font.pixelSize: 10
                         font.weight: Font.DemiBold
+                        font.letterSpacing: 1
+                    }
+                    Item { Layout.fillWidth: true }
+                    Label {
+                        text: captureSession.running ? captureSession.activeDevice : "NO ACTIVE STREAM"
+                        color: captureSession.running ? "#8fc69c" : "#737d83"
+                        font.pixelSize: 9
                     }
                 }
-                Label {
+
+                Rectangle {
                     Layout.fillWidth: true
-                    text: "V4L2 capability discovery"
-                    color: "#e6e8e9"
-                    font.pixelSize: 18
-                    font.weight: Font.DemiBold
-                    horizontalAlignment: Text.AlignHCenter
+                    Layout.fillHeight: true
+                    color: "#090b0c"
+                    radius: 3
+                    border.color: "#30363a"
+                    clip: true
+
+                    CameraPreview {
+                        id: preview
+                        anchors.fill: parent
+                    }
+
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 7
+                        visible: !captureSession.running
+                        Label {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: "cam0"
+                            color: "#b88a4a"
+                            font.pixelSize: 22
+                            font.weight: Font.DemiBold
+                        }
+                        Label {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: "Select a camera and start preview"
+                            color: "#778187"
+                            font.pixelSize: 11
+                        }
+                    }
                 }
-                Label {
+
+                RowLayout {
                     Layout.fillWidth: true
-                    text: "The device scanner now enumerates pixel formats, frame sizes and frame intervals. Capture nodes and metadata nodes are identified separately."
-                    color: "#929ba1"
-                    font.pixelSize: 12
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: "Live capture is the next milestone. No camera stream is opened by this discovery stage."
-                    color: "#d69b45"
-                    font.pixelSize: 11
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
+                    Label {
+                        text: "V4L2 MMAP · dedicated capture thread"
+                        color: "#737d83"
+                        font.pixelSize: 9
+                    }
+                    Item { Layout.fillWidth: true }
+                    Label {
+                        text: "MJPEG / YUYV / GREY"
+                        color: "#8c969c"
+                        font.pixelSize: 9
+                    }
                 }
             }
         }

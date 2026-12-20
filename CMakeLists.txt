@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(cam0
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "A modular camera application for Linux"
     LANGUAGES CXX
 )
@@ -29,8 +29,14 @@ qt_add_executable(cam0
     src/camera/V4L2DeviceInfo.h
     src/camera/V4L2DeviceScanner.h
     src/camera/V4L2DeviceScanner.cpp
+    src/camera/V4L2CaptureSession.h
+    src/camera/V4L2CaptureSession.cpp
+    src/camera/CameraPreviewItem.h
+    src/camera/CameraPreviewItem.cpp
     src/camera/CameraListModel.h
     src/camera/CameraListModel.cpp
+    src/camera/CameraSourceProxyModel.h
+    src/camera/CameraSourceProxyModel.cpp
 )
 
 qt_add_qml_module(cam0
