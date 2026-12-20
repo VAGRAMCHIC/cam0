@@ -11,6 +11,7 @@ struct V4L2DeviceInfo {
     QString busInfo;
     QString version;
     QString capabilities;
+    QString formatsSummary;
     bool supportsVideoCapture = false;
     bool supportsStreaming = false;
 };

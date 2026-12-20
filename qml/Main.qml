@@ -5,13 +5,12 @@ import QtQuick.Layouts
 ApplicationWindow {
     id: window
 
-    width: 1120
-    height: 720
-    minimumWidth: 820
-    minimumHeight: 560
+    width: 1240
+    height: 820
+    minimumWidth: 900
+    minimumHeight: 620
     visible: true
     title: "cam0"
-
     color: "#111315"
 
     palette.window: "#111315"
@@ -42,26 +41,16 @@ ApplicationWindow {
                 font.pixelSize: 20
                 font.weight: Font.DemiBold
             }
-
-            Rectangle {
-                width: 1
-                height: 22
-                color: "#343a3f"
-            }
-
+            Rectangle { width: 1; height: 22; color: "#343a3f" }
             Label {
                 text: "CAMERA WORKSPACE"
                 color: "#858d93"
                 font.pixelSize: 10
                 font.letterSpacing: 1.4
             }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
+            Item { Layout.fillWidth: true }
             Label {
-                text: "DEVELOPMENT BUILD"
+                text: "V4L2 CAPABILITY DISCOVERY"
                 color: "#b88a4a"
                 font.pixelSize: 10
                 font.letterSpacing: 1
@@ -75,7 +64,7 @@ ApplicationWindow {
         spacing: 14
 
         Rectangle {
-            Layout.preferredWidth: 300
+            Layout.preferredWidth: 370
             Layout.fillHeight: true
             color: "#191c1f"
             radius: 5
@@ -88,7 +77,6 @@ ApplicationWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
-
                     Label {
                         text: "DEVICES"
                         color: "#aeb5ba"
@@ -96,11 +84,7 @@ ApplicationWindow {
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1
                     }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-
+                    Item { Layout.fillWidth: true }
                     Label {
                         text: cameraModel.deviceCount
                         color: "#d69b45"
@@ -110,16 +94,14 @@ ApplicationWindow {
                 }
 
                 Button {
-                    text: "Refresh devices"
+                    text: "Refresh devices and capabilities"
                     Layout.fillWidth: true
                     onClicked: cameraModel.refresh()
-
                     background: Rectangle {
                         color: parent.down ? "#343a3f" : "#292f34"
                         radius: 4
                         border.color: "#3a4248"
                     }
-
                     contentItem: Label {
                         text: parent.text
                         color: "#e6e8e9"
@@ -129,18 +111,14 @@ ApplicationWindow {
                     }
                 }
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 1
-                    color: "#30363a"
-                }
+                Rectangle { Layout.fillWidth: true; height: 1; color: "#30363a" }
 
                 ListView {
                     id: deviceList
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    spacing: 7
+                    spacing: 8
                     model: cameraModel
 
                     delegate: Rectangle {
@@ -152,18 +130,19 @@ ApplicationWindow {
                         required property string capabilities
                         required property bool supportsVideoCapture
                         required property bool supportsStreaming
+                        required property string formatsSummary
 
                         width: ListView.view.width
-                        height: deviceDetails.implicitHeight + 22
+                        height: details.implicitHeight + 22
                         radius: 4
                         color: "#22272b"
-                        border.color: "#343b40"
+                        border.color: supportsVideoCapture ? "#46534b" : "#343b40"
 
                         ColumnLayout {
-                            id: deviceDetails
+                            id: details
                             anchors.fill: parent
                             anchors.margins: 10
-                            spacing: 5
+                            spacing: 6
 
                             Label {
                                 Layout.fillWidth: true
@@ -173,13 +152,11 @@ ApplicationWindow {
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
-
                             Label {
                                 text: path
                                 color: "#d69b45"
                                 font.pixelSize: 11
                             }
-
                             Label {
                                 Layout.fillWidth: true
                                 text: driver + "  ·  " + busInfo
@@ -187,7 +164,6 @@ ApplicationWindow {
                                 font.pixelSize: 10
                                 wrapMode: Text.WrapAnywhere
                             }
-
                             Label {
                                 Layout.fillWidth: true
                                 text: capabilities.length > 0 ? capabilities : "No capture capabilities"
@@ -195,18 +171,45 @@ ApplicationWindow {
                                 font.pixelSize: 10
                                 wrapMode: Text.WordWrap
                             }
-
                             Label {
                                 text: "V4L2 API " + version
                                 color: "#727c82"
                                 font.pixelSize: 9
                             }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 1
+                                color: "#343a3f"
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                text: "FORMATS / RESOLUTIONS / FRAME RATES"
+                                color: "#b88a4a"
+                                font.pixelSize: 9
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: 0.6
+                                visible: supportsVideoCapture
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                text: formatsSummary
+                                color: "#aeb5ba"
+                                font.pixelSize: 10
+                                wrapMode: Text.WrapAnywhere
+                                visible: supportsVideoCapture
+                            }
+                            Label {
+                                Layout.fillWidth: true
+                                text: "Metadata/output node — not a video preview source"
+                                color: "#c17d70"
+                                font.pixelSize: 10
+                                wrapMode: Text.WordWrap
+                                visible: !supportsVideoCapture
+                            }
                         }
                     }
 
-                    ScrollBar.vertical: ScrollBar {
-                        policy: ScrollBar.AsNeeded
-                    }
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
                     Label {
                         anchors.centerIn: parent
@@ -220,12 +223,7 @@ ApplicationWindow {
                     }
                 }
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    height: 1
-                    color: "#30363a"
-                }
-
+                Rectangle { Layout.fillWidth: true; height: 1; color: "#30363a" }
                 Label {
                     Layout.fillWidth: true
                     text: cameraModel.status
@@ -245,7 +243,7 @@ ApplicationWindow {
 
             ColumnLayout {
                 anchors.centerIn: parent
-                width: Math.min(parent.width - 48, 480)
+                width: Math.min(parent.width - 48, 520)
                 spacing: 12
 
                 Rectangle {
@@ -255,7 +253,6 @@ ApplicationWindow {
                     radius: 8
                     color: "#252a2e"
                     border.color: "#3a4248"
-
                     Label {
                         anchors.centerIn: parent
                         text: "cam0"
@@ -264,31 +261,29 @@ ApplicationWindow {
                         font.weight: Font.DemiBold
                     }
                 }
-
                 Label {
                     Layout.fillWidth: true
-                    text: "Capture preview"
+                    text: "V4L2 capability discovery"
                     color: "#e6e8e9"
                     font.pixelSize: 18
                     font.weight: Font.DemiBold
                     horizontalAlignment: Text.AlignHCenter
                 }
-
                 Label {
                     Layout.fillWidth: true
-                    text: "The V4L2 discovery layer is active.\nLive streaming and frame presentation will be implemented in the next milestone."
+                    text: "The device scanner now enumerates pixel formats, frame sizes and frame intervals. Capture nodes and metadata nodes are identified separately."
                     color: "#929ba1"
                     font.pixelSize: 12
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                 }
-
                 Label {
                     Layout.fillWidth: true
-                    text: "No camera selected"
+                    text: "Live capture is the next milestone. No camera stream is opened by this discovery stage."
                     color: "#d69b45"
                     font.pixelSize: 11
                     horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
                 }
             }
         }

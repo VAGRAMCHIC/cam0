@@ -1,6 +1,6 @@
-# cam0 architecture — initial implementation
+# cam0 architecture
 
-## Current dependency direction
+## Current discovery architecture
 
 ```text
 QML presentation
@@ -10,23 +10,29 @@ CameraListModel (Qt model adapter)
       |
       v
 V4L2DeviceScanner
-      |
+      |-- VIDIOC_QUERYCAP
+      |-- VIDIOC_ENUM_FMT
+      |-- VIDIOC_ENUM_FRAMESIZES
+      |-- VIDIOC_ENUM_FRAMEINTERVALS
       v
 Linux V4L2 ioctl API
 ```
 
-The QML layer does not call Linux APIs. The scanner returns plain C++ device
-records, and `CameraListModel` exposes those records as Qt model roles.
+The scanner distinguishes single-planar and multi-planar capture nodes. It
+records the FourCC format, discrete frame sizes, stepwise/continuous size
+ranges, and frame intervals for discrete sizes. Metadata-only nodes remain in
+the device list but are not treated as preview sources.
 
 ## Current limitations
 
 - Discovery scans `/dev/videoN` nodes.
-- `VIDIOC_QUERYCAP` is used to inspect each node.
-- Nodes that cannot be opened or queried are skipped.
+- Capability enumeration is synchronous during a device refresh.
 - No frame buffers are allocated.
 - No streaming thread exists yet.
 - No camera controls are changed.
 - No device permissions are modified.
+- Frame intervals are enumerated for discrete frame sizes; stepwise size
+  ranges are reported as ranges and are not expanded into arbitrary sizes.
 
 ## Next architecture step
 
